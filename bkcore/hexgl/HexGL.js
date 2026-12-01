@@ -197,7 +197,7 @@ bkcore.hexgl.HexGL.prototype.displayScore = function(f, l)
 		return;
 	}
 
-	var t = this.track;
+	var t = this.track.name;
 	var dc = this.document.getElementById("finish");
 	var ds = this.document.getElementById("finish-state");
 	var dh = this.document.getElementById("finish-hallmsg");
@@ -225,31 +225,31 @@ bkcore.hexgl.HexGL.prototype.displayScore = function(f, l)
 				localStorage['score-'+t+'-'+d] = f;
 
 				// Export race data
-				localStorage['race-'+t+'-replay'] = JSON.Stringify(this.gameplay.raceData.export());
+				localStorage['race-'+t+'-replay'] = JSON.stringify(this.gameplay.raceData.export());
 			}
 			else
 			{
 				dr != undefined && (dr.innerHTML = "Well done!");
 			}
 		}
-		// ladder record
-		var p = bkcore.hexgl.Ladder.global[t][d][bkcore.hexgl.Ladder.global[t][d].length-2];
-		if(p != undefined && p['score'] > f)
-		{
-			dh != undefined && (dh.innerHTML = "You made it to the HOF!");
-		}
-		else
-		{
-			dh != undefined && (dh.innerHTML = "Hall Of Fame");
-		}
+		dh != undefined && (dh.innerHTML = "Shared leaderboard");
 
 		dt != undefined && (dt.innerHTML = tf.m + ts[1] + tf.s + ts[2] + tf.ms);
 		dl1 != undefined && (dl1.innerHTML = tl[0]["m"] != undefined ? tl[0].m + ts[1] + tl[0].s + ts[2] + tl[0].ms : "-");
 		dl2 != undefined && (dl2.innerHTML = tl[1]["m"] != undefined ? tl[1].m + ts[1] + tl[1].s + ts[2] + tl[1].ms : "-");
 		dl3 != undefined && (dl3.innerHTML = tl[2]["m"] != undefined ? tl[2].m + ts[1] + tl[2].s + ts[2] + tl[2].ms : "-");
 
-		// Ladder save
-		// Undisclosed
+		if(window.HexGLPlatform)
+		{
+			var uploadStatus = this.document.getElementById("finish-uploadmsg");
+			window.HexGLPlatform.submitScore(f, t, d).then(function()
+			{
+				uploadStatus != undefined && (uploadStatus.textContent = "Your best time is saved to the shared leaderboard.");
+			}).catch(function(error)
+			{
+				uploadStatus != undefined && (uploadStatus.textContent = error.message);
+			});
+		}
 	}
 	else
 	{
@@ -270,7 +270,8 @@ bkcore.hexgl.HexGL.prototype.displayScore = function(f, l)
 		+'&p[url]='+encodeURIComponent('http://hexgl.bkcore.com')
 		+'&p[images][0]='+encodeURIComponent('http://hexgl.bkcore.com/image.png'));
 
-	bkcore.hexgl.Ladder.displayLadder('finish-ladder', t, d, 8);
+	if(window.HexGLPlatform)
+		window.HexGLPlatform.refreshLeaderboards();
 
 	if(this.manager.get('game').objects.lowFPS >= 999)
 		sl != undefined && (sl.innerHTML = 'Note: Your framerate was pretty low, you should try a lesser graphic setting!');

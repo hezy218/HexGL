@@ -12,11 +12,18 @@ Unless specified in the file, HexGL's code and resources are now licensed under 
 
 ## Installation
 
-	cd ~/
-	git clone git://github.com/BKcore/HexGL.git
-	cd HexGL
-	python -m SimpleHTTPServer
-	chromium index.html
+	npm install
+	npm start
+
+Then open `http://localhost:8000`.
+
+## Online leaderboard development
+
+The account and shared leaderboard API use SQLite. Set `DATABASE_PATH` to a
+persistent SQLite file when deploying behind HTTPS. Set `TRUST_PROXY_HOPS` to
+the number of trusted reverse-proxy hops if applicable. Passwords are stored as
+salted scrypt hashes; email verification and password recovery are not
+implemented. Race times are submitted by the browser and are not cheat-resistant.
 
 To use full size textures, swap the two textures/ and textures.full/ directories.
 

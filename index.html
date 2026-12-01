@@ -15,6 +15,7 @@
     <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
     <link rel="stylesheet" href="css/multi.css" type="text/css" charset="utf-8">
     <link rel="stylesheet" href="css/fonts.css" type="text/css" charset="utf-8">
+    <link rel="stylesheet" href="css/platform.css" type="text/css" charset="utf-8">
     <style>
       body {
         padding:0;
@@ -47,6 +48,31 @@
       <div id="global"></div>
       <div id="title">
       </div>
+      <aside class="platform-panel" aria-label="Player account and leaderboard">
+        <h2 id="account-title">Create account</h2>
+        <form id="account-form">
+          <div id="register-fields">
+            <label>Username
+              <input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required>
+            </label>
+          </div>
+          <label>Email
+            <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <label>Password
+            <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+          </label>
+          <button id="account-submit" type="submit">Create account</button>
+          <button id="account-mode-toggle" class="text-button" type="button">Already registered? Sign in</button>
+        </form>
+        <div id="signed-in" hidden>
+          Signed in as <span id="signed-in-name"></span>
+          <button id="account-logout" type="button">Sign out</button>
+        </div>
+        <p id="account-message" role="status" aria-live="polite"></p>
+        <h2 id="leaderboard-heading">Cityscape · Casual leaderboard</h2>
+        <ol id="menu-leaderboard" aria-live="polite"></ol>
+      </aside>
       <div id="menucontainer">
         <div id="menu">
           <div id="start">Start</div>
@@ -67,6 +93,25 @@
     <div id="step-4" style="display: none">
       <div id="overlay"></div>
       <div id="main"></div>
+    </div>
+    <div id="finish" role="dialog" aria-modal="true" aria-labelledby="finish-state">
+      <h1 id="finish-state">Finished!</h1>
+      <div id="finish-result"></div>
+      <p id="finish-msg"></p>
+      <p id="finish-hallmsg"></p>
+      <div id="finish-details">
+        Difficulty: <span id="finish-diff"></span><br>
+        Lap 1: <span id="finish-lap1"></span> ·
+        Lap 2: <span id="finish-lap2"></span> ·
+        Lap 3: <span id="finish-lap3"></span>
+      </div>
+      <p id="finish-uploadmsg" role="status" aria-live="polite"></p>
+      <p id="lowfps-msg"></p>
+      <section id="finish-board">
+        <h2>Cityscape · Casual leaderboard</h2>
+        <ol id="finish-ladder"></ol>
+      </section>
+      <button id="finish-restart" type="button" onclick="window.location.reload()">Race again</button>
     </div>
     <div id="step-5" style="display: none">
       <div id="time"></div>
@@ -123,6 +168,7 @@
 
     <script src="bkcore/hexgl/HexGL.js"></script>
 
+    <script src="bkcore/hexgl/Platform.js"></script>
     <script src="launch.js"></script>
 
   </body>

@@ -107,6 +107,10 @@
     };
   } else {
     $('start').onclick = function() {
+      if (window.HexGLPlatform && !window.HexGLPlatform.isSignedIn()) {
+        $('account-message').textContent = 'Create an account or sign in before playing.';
+        return;
+      }
       $('step-1').style.display = 'none';
       $('step-2').style.display = 'block';
       return $('step-2').style.backgroundImage = "url(css/help-" + s[0][3] + ".png)";
