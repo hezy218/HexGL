@@ -366,7 +366,8 @@ bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 	// desktop + quality mid or high
 	if(this.quality > 2)
 	{
-		var effectBloom = new THREE.BloomPass( 0.8, 25, 4 , 256);
+		var bloomStrength = this.track.name === 'Cityscape' ? 0.8 : 0.15;
+		var effectBloom = new THREE.BloomPass( bloomStrength, 25, 4 , 256);
 
 		this.composers.game.addPass( effectBloom );
 
