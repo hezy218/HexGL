@@ -15,7 +15,8 @@ Unless specified in the file, HexGL's code and resources are now licensed under 
 	npm install
 	npm start
 
-Then open `http://localhost:8000`.
+Then open `http://localhost:8000` or go directly to the game at
+`http://localhost:8000/game`.
 
 ## Online leaderboard development
 

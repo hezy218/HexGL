@@ -12,6 +12,12 @@
       (remainder < 100 ? (remainder < 10 ? '00' : '0') : '') + remainder;
   }
 
+  function getTrackTitle(trackId) {
+    var catalog = bkcore.hexgl.TrackCatalog;
+    var track = catalog && catalog.getTrack(trackId);
+    return track ? track.title : trackId;
+  }
+
   function request(url, options) {
     options = options || {};
     options.credentials = 'same-origin';
@@ -45,6 +51,7 @@
       form.hidden = true;
       signedIn.hidden = false;
       document.getElementById('signed-in-name').textContent = currentUser.username;
+      document.getElementById('signed-in-email').textContent = currentUser.email;
       return;
     }
 
@@ -92,12 +99,17 @@
     });
   }
 
-  function refreshLeaderboards() {
+  function refreshLeaderboards(track, difficulty) {
+    track = track || window.HexGLSelectedTrack || 'Cityscape';
+    difficulty = difficulty || 'casual';
+    var title = getTrackTitle(track) + ' · ' + difficulty.charAt(0).toUpperCase() + difficulty.slice(1) + ' leaderboard';
+    document.getElementById('leaderboard-heading').textContent = title;
+    document.getElementById('finish-board-title').textContent = title;
     return Promise.all([
-      renderLeaderboard('menu-leaderboard', 'Cityscape', 'casual').catch(function(error) {
+      renderLeaderboard('menu-leaderboard', track, difficulty).catch(function(error) {
         document.getElementById('menu-leaderboard').textContent = error.message;
       }),
-      renderLeaderboard('finish-ladder', 'Cityscape', 'casual').catch(function(error) {
+      renderLeaderboard('finish-ladder', track, difficulty).catch(function(error) {
         document.getElementById('finish-ladder').textContent = error.message;
       })
     ]);
@@ -108,7 +120,7 @@
       method: 'POST',
       body: JSON.stringify({ timeMs: timeMs, track: track, difficulty: difficulty })
     }).then(function(result) {
-      return refreshLeaderboards().then(function() { return result; });
+      return refreshLeaderboards(track, difficulty).then(function() { return result; });
     });
   }
 
@@ -167,6 +179,10 @@
   window.HexGLPlatform = {
     refreshLeaderboards: refreshLeaderboards,
     submitScore: submitScore,
+    setSelectedTrack: function(track) {
+      window.HexGLSelectedTrack = track;
+      return refreshLeaderboards(track);
+    },
     isSignedIn: function() { return currentUser !== null; }
   };
 

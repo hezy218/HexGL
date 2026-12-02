@@ -48,38 +48,46 @@
       <div id="global"></div>
       <div id="title">
       </div>
-      <aside class="platform-panel" aria-label="Player account and leaderboard">
-        <h2 id="account-title">Create account</h2>
-        <form id="account-form">
-          <div id="register-fields">
-            <label>Username
-              <input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required>
-            </label>
-          </div>
-          <label>Email
-            <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-          </label>
-          <label>Password
-            <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-          </label>
-          <button id="account-submit" type="submit">Create account</button>
-          <button id="account-mode-toggle" class="text-button" type="button">Already registered? Sign in</button>
-        </form>
-        <div id="signed-in" hidden>
-          Signed in as <span id="signed-in-name"></span>
-          <button id="account-logout" type="button">Sign out</button>
-        </div>
-        <p id="account-message" role="status" aria-live="polite"></p>
+      <aside class="platform-panel" aria-label="Leaderboard">
         <h2 id="leaderboard-heading">Cityscape · Casual leaderboard</h2>
         <ol id="menu-leaderboard" aria-live="polite"></ol>
       </aside>
+      <section id="profile-page" hidden>
+        <div class="profile-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+          <button id="profile-close" class="profile-close" type="button" aria-label="Close profile">×</button>
+          <h2 id="account-title">Create account</h2>
+          <form id="account-form">
+            <div id="register-fields">
+              <label>Username
+                <input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required>
+              </label>
+            </div>
+            <label>Email
+              <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label>Password
+              <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+            </label>
+            <button id="account-submit" type="submit">Create account</button>
+            <button id="account-mode-toggle" class="text-button" type="button">Already registered? Sign in</button>
+          </form>
+          <div id="signed-in" hidden>
+            <p>Signed in as: <strong id="signed-in-name"></strong></p>
+            <p id="signed-in-email"></p>
+            <button id="account-logout" type="button">Sign out</button>
+          </div>
+          <p id="account-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
       <div id="menucontainer">
         <div id="menu">
           <div id="start">Start</div>
+          <div id="s-map">Map: Cityscape</div>
           <div id="s-controlType">Controls: Keyboard</div>
           <div id="s-quality">Quality: High</div>
           <div id="s-hud">HUD: On</div>
           <div id="s-godmode" style="display: none">Godmode: Off</div>
+          <div id="s-profile">Profile</div>
           <div id="s-credits">Credits</div>
         </div>
       </div>
@@ -108,7 +116,7 @@
       <p id="finish-uploadmsg" role="status" aria-live="polite"></p>
       <p id="lowfps-msg"></p>
       <section id="finish-board">
-        <h2>Cityscape · Casual leaderboard</h2>
+        <h2 id="finish-board-title">Cityscape · Casual leaderboard</h2>
         <ol id="finish-ladder"></ol>
       </section>
       <button id="finish-restart" type="button" onclick="window.location.reload()">Race again</button>
@@ -165,6 +173,8 @@
     <script src="bkcore/hexgl/Gameplay.js"></script>
 
     <script src="bkcore/hexgl/tracks/Cityscape.js"></script>
+    <script src="bkcore/hexgl/TrackCatalog.js"></script>
+    <script src="bkcore/hexgl/tracks/ProceduralTracks.js"></script>
 
     <script src="bkcore/hexgl/HexGL.js"></script>
 

@@ -6,6 +6,20 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { createApp } = require('../server');
+const trackCatalog = require('../bkcore/hexgl/TrackCatalog');
+
+test('track catalog provides nine bounded routes in addition to Cityscape', () => {
+  assert.equal(trackCatalog.tracks.length, 10);
+  assert.equal(trackCatalog.tracks.filter((track) => track.id !== 'Cityscape').length, 9);
+  for (const track of trackCatalog.tracks.filter((entry) => entry.id !== 'Cityscape')) {
+    const points = trackCatalog.createRoutePoints(track, 240);
+    assert.equal(points.length, 240);
+    for (const point of points) {
+      assert.ok(Number.isFinite(point.x) && Number.isFinite(point.z));
+      assert.ok(Math.abs(point.x) < 3000 && Math.abs(point.z) < 3000);
+    }
+  }
+});
 
 test('accounts authenticate and leaderboard keeps each players best time', async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hexgl-test-'));
@@ -79,6 +93,8 @@ test('accounts authenticate and leaderboard keeps each players best time', async
   assert.deepEqual(leaderboard.scores.map((score) => [score.username, score.timeMs]), [
     ['pilot_one', 125000]
   ]);
+  assert.equal((await fetch(baseUrl + '/api/leaderboard?track=AlpineRidge&difficulty=casual')).status, 200);
+  assert.equal((await fetch(baseUrl + '/api/leaderboard?track=unknown&difficulty=casual')).status, 400);
   assert.equal((await fetch(baseUrl + '/api/scores', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -125,4 +141,22 @@ test('registration and score endpoints reject invalid data', async (t) => {
 
   const privateFile = await fetch('http://127.0.0.1:' + server.address().port + '/server.js');
   assert.equal(privateFile.status, 404);
+});
+
+test('game endpoint serves the game entry page', async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hexgl-test-'));
+  const app = createApp(path.join(directory, 'test.sqlite'));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    app.locals.database.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/game');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /<title>HexGL by BKcore<\/title>/);
 });

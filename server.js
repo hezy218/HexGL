@@ -9,11 +9,12 @@ const Database = require('better-sqlite3');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
+const trackCatalog = require('./bkcore/hexgl/TrackCatalog');
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_COOKIE = 'hexgl_session';
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
-const VALID_TRACKS = new Set(['Cityscape']);
+const VALID_TRACKS = new Set(trackCatalog.tracks.map((track) => track.id));
 const VALID_DIFFICULTIES = new Set(['casual', 'hard']);
 const PRIVATE_PATHS = new Set(['/server.js', '/package.json', '/package-lock.json']);
 
@@ -241,6 +242,12 @@ function createApp(databasePath) {
     } catch (error) {
       next(error);
     }
+  });
+
+  app.get('/game', (req, res, next) => {
+    res.sendFile(path.join(__dirname, 'index.html'), (error) => {
+      if (error) next(error);
+    });
   });
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
