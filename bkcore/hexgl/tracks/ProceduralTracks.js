@@ -10,6 +10,8 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
   var worldSize = 6000;
   var roadWidth = 190;
   var pixelRatio = mapSize / worldSize;
+  var roadTextureRegion = { u: 0.17, v: 0, width: 0.36, height: 0.69 };
+  var roadTextureRepeats = 24;
 
   function makePixelMap(pixels) {
     var map = Object.create(bkcore.ImageData.prototype);
@@ -150,67 +152,45 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
   function createPatternTexture(track, kind, repeatX, repeatY) {
     var canvas = document.createElement('canvas');
     var context = canvas.getContext('2d');
-    canvas.width = kind === 'road' ? 512 : 256;
-    canvas.height = kind === 'road' ? 128 : 256;
-    context.fillStyle = hexColor(kind === 'road' ? track.road : kind === 'ground' ? track.ground : track.landmark);
+    canvas.width = 256;
+    canvas.height = 256;
+    context.fillStyle = hexColor(kind === 'ground' ? track.ground : track.landmark);
     context.fillRect(0, 0, canvas.width, canvas.height);
 
-    var baseColor = kind === 'road' ? track.road : kind === 'ground' ? track.ground : track.landmark;
-    var accentColor = kind === 'road' ? track.rail : track.sun;
+    var baseColor = kind === 'ground' ? track.ground : track.landmark;
+    var accentColor = track.sun;
     var highlight = hexColor(mixColors(accentColor, baseColor, 0.55));
     var lowlight = shadeColor(baseColor, 0.1);
-    var shadow = shadeColor(baseColor, -0.1);
 
-    if (kind === 'road') {
-      context.fillStyle = shadow;
-      context.fillRect(0, 0, canvas.width, 9);
-      context.fillRect(0, canvas.height - 9, canvas.width, 9);
-      context.fillStyle = lowlight;
-      for (var seam = 0; seam < canvas.width; seam += 64) {
-        context.fillRect(seam, 10, 2, canvas.height - 20);
+    var seed = 0;
+    for (var character = 0; character < track.id.length; character++) {
+      seed = (seed * 31 + track.id.charCodeAt(character)) >>> 0;
+    }
+    function random() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    context.fillStyle = lowlight;
+    for (var mark = 0; mark < 96; mark++) {
+      var x = Math.floor(random() * canvas.width);
+      var y = Math.floor(random() * canvas.height);
+      var size = kind === 'ground' ? 2 + Math.floor(random() * 5) : 4 + Math.floor(random() * 12);
+      context.fillRect(x, y, size, size);
+    }
+    context.fillStyle = highlight;
+    if (kind === 'landmark') {
+      for (var band = 24; band < canvas.height; band += 48) {
+        context.fillRect(0, band, canvas.width, 3);
       }
-      context.fillStyle = highlight;
-      for (var dash = 8; dash < canvas.width; dash += 64) {
-        context.fillRect(dash, canvas.height / 2 - 2, 28, 4);
-      }
-      context.fillRect(0, 17, canvas.width, 2);
-      context.fillRect(0, canvas.height - 19, canvas.width, 2);
-      context.fillStyle = lowlight;
-      for (var panel = 24; panel < canvas.width; panel += 64) {
-        context.fillRect(panel, 28, 2, 22);
-        context.fillRect(panel + 30, canvas.height - 50, 2, 22);
+      for (var column = 18; column < canvas.width; column += 36) {
+        for (var row = 10; row < canvas.height; row += 48) {
+          context.fillRect(column, row, 12, 18);
+        }
       }
     } else {
-      var seed = 0;
-      for (var character = 0; character < track.id.length; character++) {
-        seed = (seed * 31 + track.id.charCodeAt(character)) >>> 0;
-      }
-      function random() {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      }
-      context.fillStyle = lowlight;
-      for (var mark = 0; mark < 96; mark++) {
-        var x = Math.floor(random() * canvas.width);
-        var y = Math.floor(random() * canvas.height);
-        var size = kind === 'ground' ? 2 + Math.floor(random() * 5) : 4 + Math.floor(random() * 12);
-        context.fillRect(x, y, size, size);
-      }
-      context.fillStyle = highlight;
-      if (kind === 'landmark') {
-        for (var band = 24; band < canvas.height; band += 48) {
-          context.fillRect(0, band, canvas.width, 3);
-        }
-        for (var column = 18; column < canvas.width; column += 36) {
-          for (var row = 10; row < canvas.height; row += 48) {
-            context.fillRect(column, row, 12, 18);
-          }
-        }
-      } else {
-        for (var grid = 16; grid < canvas.width; grid += 32) {
-          context.fillRect(grid, 0, 1, canvas.height);
-          context.fillRect(0, grid, canvas.width, 1);
-        }
+      for (var grid = 16; grid < canvas.width; grid += 32) {
+        context.fillRect(grid, 0, 1, canvas.height);
+        context.fillRect(0, grid, canvas.width, 1);
       }
     }
 
@@ -234,6 +214,7 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
     var geometry = new THREE.Geometry();
     var count = points.length;
     var halfWidth = roadWidth / 2;
+    var segmentsPerTexture = count / roadTextureRepeats;
     for (var i = 0; i < count; i++) {
       var previous = points[(i + count - 1) % count];
       var next = points[(i + 1) % count];
@@ -250,13 +231,18 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
       var following = ((segment + 1) % count) * 2;
       geometry.faces.push(new THREE.Face3(current, following + 1, following));
       geometry.faces.push(new THREE.Face3(current, current + 1, following + 1));
-      var u0 = segment / count * 24;
-      var u1 = (segment + 1) / count * 24;
+      var segmentInTexture = segment % segmentsPerTexture;
+      var u0 = roadTextureRegion.v +
+        segmentInTexture / segmentsPerTexture * roadTextureRegion.height;
+      var u1 = roadTextureRegion.v +
+        (segmentInTexture + 1) / segmentsPerTexture * roadTextureRegion.height;
+      var v0 = roadTextureRegion.u;
+      var v1 = roadTextureRegion.u + roadTextureRegion.width;
       geometry.faceVertexUvs[0].push([
-        new THREE.UV(u0, 0), new THREE.UV(u1, 1), new THREE.UV(u1, 0)
+        new THREE.UV(u0, v0), new THREE.UV(u1, v1), new THREE.UV(u1, v0)
       ]);
       geometry.faceVertexUvs[0].push([
-        new THREE.UV(u0, 0), new THREE.UV(u0, 1), new THREE.UV(u1, 1)
+        new THREE.UV(u0, v0), new THREE.UV(u0, v1), new THREE.UV(u1, v1)
       ]);
     }
     geometry.computeFaceNormals();
@@ -398,15 +384,21 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
         createTrack(this);
         this.lib = new bkcore.threejs.Loader(opts);
         var textureRoot = quality < 2 ? 'textures/' : 'textures.full/';
+        var textures = {
+          hex: textureRoot + 'hud/hex.jpg',
+          spark: textureRoot + 'particles/spark.png',
+          cloud: textureRoot + 'particles/cloud.png',
+          'ship.feisar.diffuse': textureRoot + 'ships/feisar/diffuse.jpg',
+          'booster.diffuse': textureRoot + 'ships/feisar/booster/booster.png',
+          'booster.sprite': textureRoot + 'ships/feisar/booster/boostersprite.jpg',
+          'track.cityscape.diffuse': textureRoot + 'tracks/cityscape/diffuse.jpg'
+        };
+        if (quality >= 2) {
+          textures['track.cityscape.normal'] = textureRoot + 'tracks/cityscape/normal.jpg';
+          textures['track.cityscape.specular'] = textureRoot + 'tracks/cityscape/specular.jpg';
+        }
         this.lib.load({
-          textures: {
-            hex: textureRoot + 'hud/hex.jpg',
-            spark: textureRoot + 'particles/spark.png',
-            cloud: textureRoot + 'particles/cloud.png',
-            'ship.feisar.diffuse': textureRoot + 'ships/feisar/diffuse.jpg',
-            'booster.diffuse': textureRoot + 'ships/feisar/booster/booster.png',
-            'booster.sprite': textureRoot + 'ships/feisar/booster/boostersprite.jpg'
-          },
+          textures: textures,
           texturesCube: {
             'skybox.dawnclouds': textureRoot + 'skybox/dawnclouds/%1.jpg'
           },
@@ -430,11 +422,22 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
         });
       },
 
-      buildMaterials: function() {
+      buildMaterials: function(quality) {
+        quality = quality || 0;
+        var roadTexture = this.lib.get('textures', 'track.cityscape.diffuse');
+        var roadMaterial = quality >= 2 ?
+          bkcore.Utils.createNormalMaterial({
+            diffuse: roadTexture,
+            specular: this.lib.get('textures', 'track.cityscape.specular'),
+            normal: this.lib.get('textures', 'track.cityscape.normal'),
+            ambient: 0xffffff,
+            shininess: 42,
+            metal: true,
+            perPixel: quality > 2
+          }) :
+          new THREE.MeshBasicMaterial({ map: roadTexture });
         this.materials = {
-          road: new THREE.MeshBasicMaterial({
-            map: createPatternTexture(this.config, 'road', 1, 1)
-          }),
+          road: roadMaterial,
           barrier: new THREE.MeshBasicMaterial({
             color: mixColors(this.railColor, this.roadColor, 0.55),
             doubleSided: true
@@ -498,7 +501,9 @@ bkcore.hexgl.tracks = bkcore.hexgl.tracks || {};
         var ground = new THREE.Mesh(new THREE.CubeGeometry(8000, 16, 8000), this.materials.ground);
         ground.position.y = -10;
         scene.add(ground);
-        var road = makeMesh(createRoadGeometry(this.points), this.materials.road, scene);
+        var roadGeometry = createRoadGeometry(this.points);
+        if (quality >= 2) roadGeometry.computeTangents();
+        var road = makeMesh(roadGeometry, this.materials.road, scene);
         var barriers = makeMesh(createBarrierGeometry(this.points), this.materials.barrier, scene);
         road.receiveShadow = true;
         barriers.castShadow = quality > 2;

@@ -66,10 +66,16 @@ test('procedural map scripts register every catalog map with a loader', () => {
   const generatedCanvases = [];
   const bkcore = {
     ImageData: function ImageData() {},
+    Utils: {
+      createNormalMaterial(options) {
+        return { normalMaterialOptions: options };
+      }
+    },
     hexgl: { TrackCatalog: trackCatalog, tracks: { Cityscape: {} } },
     threejs: {
       Loader: function Loader() {
-        this.load = () => {};
+        this.resources = null;
+        this.load = (resources) => { this.resources = resources; };
         this.get = (type, name) => ({ type, name });
       }
     }
@@ -121,17 +127,25 @@ test('procedural map scripts register every catalog map with a loader', () => {
     map.load({}, 0);
     assert.equal(map.points.length, 480, track.id);
     assert.ok(Number.isFinite(map.spawn.x) && Number.isFinite(map.spawn.z), track.id);
+    assert.equal(map.lib.resources.textures['track.cityscape.diffuse'],
+      'textures/tracks/cityscape/diffuse.jpg', track.id);
     map.buildMaterials();
-    assert.equal(map.materials.road.map.needsUpdate, true, track.id);
+    assert.equal(map.materials.road.map.name, 'track.cityscape.diffuse', track.id);
     assert.equal(map.materials.ground.map.repeat.x, 32, track.id);
     assert.equal(map.materials.landmark.map.needsUpdate, true, track.id);
+    map.load({}, 3);
+    assert.equal(map.lib.resources.textures['track.cityscape.normal'],
+      'textures.full/tracks/cityscape/normal.jpg', track.id);
+    assert.equal(map.lib.resources.textures['track.cityscape.specular'],
+      'textures.full/tracks/cityscape/specular.jpg', track.id);
+    map.buildMaterials(3);
+    assert.equal(map.materials.road.normalMaterialOptions.diffuse.name,
+      'track.cityscape.diffuse', track.id);
   }
 
   assert.equal(generatedCanvases.filter((canvas) =>
-    (canvas.width === 512 && canvas.height === 128) ||
-    (canvas.width === 256 && canvas.height === 256)
-  ).length, 27);
-  assert.ok(generatedCanvases.some((canvas) => canvas.width === 512 && canvas.height === 128));
+    canvas.width === 256 && canvas.height === 256
+  ).length, 36);
 });
 
 test('procedural road geometry uses the UV type supported by legacy Three.js', () => {
